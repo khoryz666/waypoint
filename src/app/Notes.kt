@@ -101,7 +101,8 @@ object Notes {
         val app = c.hub.app
         fun post(channel: String, title: String, text: String, vararg buttons: Pair<String, String>, open: String? = null, minutes: Int = 0) {
             val b = base(c, channel, title, text, open).setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER)
-            for ((label, act) in buttons) b.button(c, label, Act.intent(c, act, SPEAK))
+            // Saying yes to a nudge also puts the scrolled app away.
+            for ((label, act) in buttons) b.button(c, label, if (channel == "nudge" && act != Act.LATER) Go.intent(c, act, SPEAK) else Act.intent(c, act, SPEAK))
             if (minutes > 0) b.setTimeoutAfter(minutes * MINUTE)
             manager(c).notify(SPEAK, b.build())
         }

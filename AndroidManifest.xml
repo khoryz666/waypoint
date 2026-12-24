@@ -41,6 +41,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Takes a nudge and goes home. Never shown, never in recents -->
+        <activity
+            android:name=".Go"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <service
             android:name=".Beat"
             android:exported="false"

@@ -1,5 +1,6 @@
 package com.khoryz666.waypoint
 
+import android.app.Activity
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.app.Service
@@ -8,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.os.Bundle
 import android.os.IBinder
 import android.os.PowerManager
 import com.khoryz666.waypoint.core.Kind
@@ -97,24 +99,26 @@ class Beat : Service() {
 
 /** Every button outside the app ends up here. */
 class Act : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) {
-        val app = c.hub.app
-        when (val a = i.action) {
-            WORK, SELF, SLEEP -> app.start(Kind.valueOf(a))
-            TOGGLE -> app.tap(Kind.WORK)
-            STOP -> app.stop()
-            TEN -> app.tiny()
-            REST -> app.tiny(Kind.SELF)
-            KEEP -> app.keepGoing()
-            YES -> app.confirmNight()
-            LOOK -> c.hub.beat()
-        }
-        if (i.hasExtra("note")) Notes.clear(c, i.getIntExtra("note", 0))
-        // Also after a reboot or an update.
-        Beat.start(c)
-    }
+    override fun onReceive(c: Context, i: Intent) = run(c, i)
 
     companion object {
+        fun run(c: Context, i: Intent) {
+            val app = c.hub.app
+            when (val a = i.action) {
+                WORK, SELF, SLEEP -> app.start(Kind.valueOf(a))
+                TOGGLE -> app.tap(Kind.WORK)
+                STOP -> app.stop()
+                TEN -> app.tiny()
+                REST -> app.tiny(Kind.SELF)
+                KEEP -> app.keepGoing()
+                YES -> app.confirmNight()
+                LOOK -> c.hub.beat()
+            }
+            if (i.hasExtra("note")) Notes.clear(c, i.getIntExtra("note", 0))
+            // Also after a reboot or an update.
+            Beat.start(c)
+        }
+
         const val WORK = "WORK"
         const val SELF = "SELF"
         const val SLEEP = "SLEEP"
@@ -130,6 +134,24 @@ class Act : BroadcastReceiver() {
         fun intent(c: Context, action: String, note: Int? = null): PendingIntent = PendingIntent.getBroadcast(
             c, (note ?: 0) * 100 + action.hashCode() % 97,
             Intent(c, Act::class.java).setAction(action).apply { if (note != null) putExtra("note", note) },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+}
+
+/** A nudge taken: does it, then leaves the app that was scrolled. An activity, because only those close the shade. */
+class Go : Activity() {
+    override fun onCreate(saved: Bundle?) {
+        super.onCreate(saved)
+        Act.run(this, intent)
+        startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        finish()
+    }
+
+    companion object {
+        fun intent(c: Context, action: String, note: Int): PendingIntent = PendingIntent.getActivity(
+            c, note * 100 + action.hashCode() % 97,
+            Intent(c, Go::class.java).setAction(action).putExtra("note", note).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
