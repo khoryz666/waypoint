@@ -19,6 +19,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.Toast
 import com.khoryz666.waypoint.core.*
 
 class MainActivity : Activity() {
@@ -132,29 +133,41 @@ class MainActivity : Activity() {
         openUsage()
     }
 
-    /** Android 13+ blocks usage access for apps installed from a file until "Allow restricted settings" is on in App info. */
+    /**
+     * Android 13+ may keep usage access off for apps installed from a file. Allow restricted settings only shows up
+     * in App info once someone tried the switch and saw Android's Restricted setting dialog, so usage access comes first.
+     */
     private val sideloaded get() = Build.VERSION.SDK_INT >= 33 &&
         packageManager.getInstallSourceInfo(packageName).packageSource.let { it == PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE || it == PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE }
 
-    @Suppress("DEPRECATION")
     private fun openUsage() {
-        if (hub.hasAccess) return askBattery()
-        if (!sideloaded) return openUsagePage()
-        AlertDialog.Builder(this).setTitle("Allow restricted settings")
-            .setMessage("In App info, tap ⋮ then Allow restricted settings. Then come back.")
-            .setPositiveButton("Open App info") { _, _ ->
-                try { startActivityForResult(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")), RESTRICTED) } catch (e: RuntimeException) { openUsagePage() }
-            }
-            .setNegativeButton("Already done") { _, _ -> openUsagePage() }
-            .show()
+        if (hub.hasAccess) askBattery() else openUsagePage()
     }
+
+    /** Named again on the page itself, where people look for it. */
+    private fun guide(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
     @Suppress("DEPRECATION")
     private fun openUsagePage() {
         val page = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
         try { startActivityForResult(Intent(page).setData(Uri.parse("package:$packageName")), USAGE) } catch (e: RuntimeException) {
-            try { startActivityForResult(page, USAGE) } catch (e: RuntimeException) { app.say("Open usage access in Settings"); redraw() }
+            try { startActivityForResult(page, USAGE) } catch (e: RuntimeException) { app.say("Open usage access in Settings"); return redraw() }
         }
+        guide("Turn on usage access for Waypoint")
+    }
+
+    @Suppress("DEPRECATION")
+    private fun askRestricted() {
+        AlertDialog.Builder(this).setTitle("Usage access is still off")
+            .setMessage("If Android said Restricted setting, open App info, tap ⋮ at the top right, then Allow restricted settings. Then come back.")
+            .setPositiveButton("Open App info") { _, _ ->
+                try {
+                    startActivityForResult(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")), RESTRICTED)
+                    guide("Tap ⋮, then Allow restricted settings")
+                } catch (e: RuntimeException) { openUsagePage() }
+            }
+            .setNegativeButton("Try again") { _, _ -> openUsagePage() }
+            .show()
     }
 
     /** Last in line: without it, Android may not let the card and the nudges come back after it stopped the app. */
@@ -180,7 +193,7 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         // Usage access answers with no result. Only go on once it was given.
-        if (code == USAGE) { if (hub.hasAccess) askBattery(); return }
+        if (code == USAGE) { if (hub.hasAccess) askBattery() else if (sideloaded) askRestricted(); return }
         if (code == RESTRICTED) return openUsagePage()
         if (result != RESULT_OK || data == null) return
         if (code == ACCOUNT) {
