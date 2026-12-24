@@ -6,6 +6,11 @@ Versions 1 to 4 were different apps. Their history is in git.
 
 ## [Unreleased]
 
+## [5.0.2] - 2026-12-24
+
+- Turning on scrolling time opens usage access first, with Waypoint named on the page. If Android blocks it, Waypoint then opens App info and says what to tap, and comes back to usage access by itself.
+- Work 10 min or Sleep on a scroll nudge closes the notifications and the app you were scrolling in.
+
 ## [5.0.1] - 2026-12-18
 
 - Installed from an APK file on Android 13 and up, Waypoint first sends you to App info to allow restricted settings, so usage access can be turned on.
