@@ -28,6 +28,20 @@ data class State(
     val welcomed: Boolean = false,
 )
 
+/** Apps most people scroll in. They start switched on. */
+val USUAL = setOf(
+    "com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.ss.android.ugc.aweme", "com.instagram.android",
+    "com.instagram.barcelona", "com.google.android.youtube", "com.twitter.android", "com.facebook.katana", "com.facebook.lite",
+    "com.reddit.frontpage", "com.snapchat.android", "com.xingin.xhs", "tv.danmaku.bili", "com.bstar.intl", "com.pinterest",
+    "com.tumblr", "com.sina.weibo", "com.kwai.video", "com.smile.gifmaker", "video.like", "com.bd.nproject", "tv.twitch.android.app",
+)
+
+/** The apps to write down: picked ones, usual ones that were switched off, and those with time on record. Never all that is installed. */
+fun State.keptApps(): List<ScrollApp> {
+    val used = log.scrolls.mapTo(HashSet()) { it.app }
+    return apps.filter { it.picked || it.id in USUAL || it.id in used }
+}
+
 /** What only the phone can do. */
 interface Host {
     fun changed(old: State, new: State)

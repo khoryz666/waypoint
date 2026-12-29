@@ -27,14 +27,6 @@ object Phone {
         return Uses.of(seen, now)
     }
 
-    /** Apps most people scroll in. They start switched on. */
-    private val usual = setOf(
-        "com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.ss.android.ugc.aweme", "com.instagram.android",
-        "com.instagram.barcelona", "com.google.android.youtube", "com.twitter.android", "com.facebook.katana", "com.facebook.lite",
-        "com.reddit.frontpage", "com.snapchat.android", "com.xingin.xhs", "tv.danmaku.bili", "com.bstar.intl", "com.pinterest",
-        "com.tumblr", "com.sina.weibo", "com.kwai.video", "com.smile.gifmaker", "video.like", "com.bd.nproject", "tv.twitch.android.app",
-    )
-
     /** Every installed app, with the choices made so far. People scroll in browsers too, so any app can be picked. */
     fun apps(c: Context, known: List<ScrollApp>): List<ScrollApp> {
         val pm = c.packageManager
@@ -44,9 +36,9 @@ object Phone {
             .filter { it.packageName != c.packageName }
             .distinctBy { it.packageName }
         // The likely ones come first, under the picked ones.
-        val likely = all.filter { it.packageName in usual || it.category in listOf(ApplicationInfo.CATEGORY_SOCIAL, ApplicationInfo.CATEGORY_VIDEO, ApplicationInfo.CATEGORY_GAME) }
+        val likely = all.filter { it.packageName in USUAL || it.category in listOf(ApplicationInfo.CATEGORY_SOCIAL, ApplicationInfo.CATEGORY_VIDEO, ApplicationInfo.CATEGORY_GAME) }
             .map { it.packageName }.toSet()
-        val found = all.map { ScrollApp(it.packageName, pm.getApplicationLabel(it).toString(), was[it.packageName]?.picked ?: (it.packageName in usual), it.packageName in likely) }
+        val found = all.map { ScrollApp(it.packageName, pm.getApplicationLabel(it).toString(), was[it.packageName]?.picked ?: (it.packageName in USUAL), it.packageName in likely) }
         val gone = known.filter { k -> k.picked && found.none { it.id == k.id } }
         return (found + gone).sortedWith(compareBy({ !it.picked }, { !it.likely }, { it.name.lowercase() }))
     }

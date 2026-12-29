@@ -9,7 +9,7 @@ import com.khoryz666.waypoint.core.*
 import java.io.File
 
 const val DB_NAME = "waypoint5.db"
-private const val VERSION = 1
+private const val VERSION = 2
 
 /** The tables. tools/diagrams.py draws the ERD from this text. */
 private val SCHEMA = """
@@ -51,7 +51,11 @@ class Db(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, VERSION) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
     override fun onCreate(db: SQLiteDatabase) = SCHEMA.split(';').filter { it.isNotBlank() }.forEach { db.execSQL(it) }
-    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = Unit
+
+    /** Version 1 wrote down every installed app. What [keptApps] leaves out goes. */
+    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = db.execSQL(
+        "DELETE FROM app WHERE picked = 0 AND id NOT IN (${USUAL.joinToString { "'$it'" }}) AND id NOT IN (SELECT app_id FROM scroll WHERE app_id IS NOT NULL)",
+    )
 
     fun load(): State = read(writableDatabase)
 
@@ -59,10 +63,12 @@ class Db(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, VERSION) {
         val db = writableDatabase
         db.beginTransaction()
         try {
-            if (old.apps !== new.apps) for (a in new.apps - old.apps.toSet()) {
+            if (old.apps !== new.apps || old.log.scrolls !== new.log.scrolls) {
+                val was = HashMap<String, ScrollApp>()
+                db.each("SELECT id, name, picked FROM app") { was[it.getString(0)] = ScrollApp(it.getString(0), it.getString(1), it.getInt(2) == 1) }
+                for (a in new.keptApps()) if (a.id !in was) db.insertOrThrow("app", null, values("id" to a.id, "name" to a.name, "picked" to a.picked))
                 // Not REPLACE: that would delete the row first and empty app_id in scroll.
-                val v = values("name" to a.name, "picked" to a.picked)
-                if (db.update("app", v, "id = ?", arrayOf(a.id)) == 0) db.insertOrThrow("app", null, v.apply { put("id", a.id) })
+                for (a in new.apps) was[a.id]?.let { if (it.name != a.name || it.picked != a.picked) db.update("app", values("name" to a.name, "picked" to a.picked), "id = ?", arrayOf(a.id)) }
             }
             if (old.labels !== new.labels) for (l in new.labels - old.labels.toSet()) {
                 val key = arrayOf(l.kind.name, l.name)
