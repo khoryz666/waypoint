@@ -69,12 +69,14 @@ data class Log(val sessions: List<Session> = emptyList(), val scrolls: List<Scro
     /** Adds app use, oldest first. Gaps of two minutes or less close up. */
     fun addScrolls(new: List<Scroll>): Log {
         val all = scrolls.toMutableList()
+        // Not the last one's id: an edited stretch in the middle may have a higher one.
+        var id = scrolls.maxOfOrNull { it.id } ?: 0
         for (s in new.sortedBy { it.start }) {
             val last = all.lastOrNull()
             if (last != null && s.start - last.end <= 2 * MINUTE) {
                 if (s.end > last.end) all[all.size - 1] = last.copy(end = s.end)
             } else {
-                all += s.copy(id = (last?.id ?: 0) + 1)
+                all += s.copy(id = ++id)
             }
         }
         return copy(scrolls = all)

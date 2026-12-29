@@ -54,6 +54,11 @@ fun logTests() {
 }
 
 fun dayTests() {
+    test("scrolling after an edited stretch gets an id of its own") {
+        val log = Log().addScrolls(listOf(Scroll(0, "a", t(17, 900), t(17, 1000)), Scroll(0, "a", t(17, 1200), t(17, 1210))))
+            .eraseScrolls(t(17, 920), t(17, 930)).addScrolls(listOf(Scroll(0, "a", t(17, 1300), t(17, 1310))))
+        same(4, log.scrolls.map { it.id }.toSet().size)
+    }
     test("early sleep closes the day it began on") {
         val log = Log(listOf(s(Kind.SLEEP, t(16, 2300), t(17, 700)), s(Kind.SLEEP, t(17, 2200), t(18, 600))))
         val d = Days(log, ZONE, t(18, 900))
