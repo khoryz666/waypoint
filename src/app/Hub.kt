@@ -22,6 +22,7 @@ class Hub : Application(), Host {
         db = Db(this)
         app = App(db.load(), this, { ZoneId.systemDefault() }, { System.currentTimeMillis() })
         Notes.channels(this)
+        BackupJob.keep(this, app.state.backup)
         if (app.state.welcomed) Beat.start(this)
     }
 

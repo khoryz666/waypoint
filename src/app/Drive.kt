@@ -201,8 +201,13 @@ class BackupJob : JobService() {
     override fun onStopJob(p: JobParameters) = true
 
     companion object {
+        private fun jobs(c: Context) = c.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
+
+        /** Android drops the job when the app is force stopped. Planning one that is still there would put it off. */
+        fun keep(c: Context, b: Backup) { if (jobs(c).getPendingJob(1) == null) plan(c, b) }
+
         fun plan(c: Context, b: Backup) {
-            val jobs = c.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
+            val jobs = jobs(c)
             if (!b.nightly || b.account == null) { jobs.cancel(1); return }
             jobs.schedule(
                 JobInfo.Builder(1, ComponentName(c, BackupJob::class.java))
