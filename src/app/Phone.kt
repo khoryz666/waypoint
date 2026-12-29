@@ -21,12 +21,7 @@ object Phone {
         val seen = ArrayList<Seen>()
         val e = UsageEvents.Event()
         while (events.getNextEvent(e)) {
-            val type = when (e.eventType) {
-                1 -> Seen.Type.OPEN // ACTIVITY_RESUMED
-                2, 23 -> Seen.Type.CLOSE // ACTIVITY_PAUSED, ACTIVITY_STOPPED
-                16, 26 -> Seen.Type.DARK // SCREEN_NON_INTERACTIVE, DEVICE_SHUTDOWN
-                else -> continue
-            }
+            val type = Seen.Type.of(e.eventType) ?: continue
             seen += Seen(e.timeStamp, type, e.packageName ?: "")
         }
         return Uses.of(seen, now)

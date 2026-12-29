@@ -100,6 +100,12 @@ fun ruleTests() {
         same(t(17, 920), Uses.scrollingSince(u, setOf("a")))
         same(null, Uses.scrollingSince(u, setOf("b")))
     }
+    test("a second page of the same app does not end it") {
+        val e = listOf(900 to 1, 901 to 2, 901 to 1, 901 to 23).mapNotNull { (at, event) -> Seen.Type.of(event)?.let { Seen(t(17, at), it, "a") } }
+        val u = Uses.of(e, t(17, 921))
+        same(21L, u.sumOf { m(it.end - it.start) })
+        same(t(17, 900), Uses.scrollingSince(u, setOf("a")))
+    }
     test("a quick look elsewhere does not restart the count") {
         val u = listOf(Use("a", t(17, 900), t(17, 906)), Use("chat", t(17, 906), t(17, 907)), Use("a", t(17, 907), t(17, 912), true))
         same(t(17, 900), Uses.scrollingSince(u, setOf("a")))

@@ -2,7 +2,22 @@ package com.khoryz666.waypoint.core
 
 /** One thing the phone noted: an app came to the front, went away, or the screen went dark. */
 data class Seen(val at: Long, val type: Type, val app: String = "") {
-    enum class Type { OPEN, CLOSE, DARK }
+    enum class Type {
+        OPEN, CLOSE, DARK;
+
+        companion object {
+            /**
+             * From Android's own number for the event. ACTIVITY_STOPPED (23) stays out: it comes after the pause, and
+             * when an app opens a second page of its own, also after that page has opened.
+             */
+            fun of(event: Int): Type? = when (event) {
+                1 -> OPEN // ACTIVITY_RESUMED
+                2 -> CLOSE // ACTIVITY_PAUSED
+                16, 26 -> DARK // SCREEN_NON_INTERACTIVE, DEVICE_SHUTDOWN
+                else -> null
+            }
+        }
+    }
 }
 
 /** An app was on screen. [open] means it still is. */
