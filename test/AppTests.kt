@@ -131,6 +131,29 @@ fun appTests() {
         same(null, d.app.state.log.running, "it does not start again after the night")
         same(true, d.app.night != null, "so Today can ask about the night")
     }
+    test("work timed while the phone lay still is kept, and the night begins after it") {
+        val uses = listOf(t(16, 2200)..t(16, 2252), t(17, 800)..t(17, 830))
+        val d = Desk(t(17, 830), State(welcomed = true, log = Log().put(Kind.WORK, null, t(16, 2250), t(17, 130))))
+        same(true, d.app.guessNight(uses))
+        same(listOf(t(16, 2250) to t(17, 130), t(17, 130) to t(17, 800)), d.app.state.log.sessions.map { it.start to it.end })
+        // Awake all night, with less than a night left over.
+        val up = Desk(t(17, 830), State(welcomed = true, log = Log().put(Kind.WORK, null, t(16, 2250), t(17, 600))))
+        same(false, up.app.guessNight(uses))
+    }
+    test("work started outside the app and left on overnight does not start again") {
+        val d = Desk(t(17, 830), State(welcomed = true, log = Log().switch(Kind.WORK, null, t(16, 2255))))
+        same(true, d.app.guessNight(listOf(t(16, 2200)..t(16, 2252), t(17, 800)..t(17, 830))))
+        same(null, d.app.state.log.running)
+        same(t(16, 2255) to t(17, 800), d.app.night!!.let { it.start to it.end })
+    }
+    test("work started in the morning before any app was open keeps running") {
+        val d = Desk(t(17, 802), State(welcomed = true, log = Log().switch(Kind.WORK, null, t(17, 745))))
+        d.app.tiny()
+        same(true, d.app.guessNight(listOf(t(16, 2200)..t(16, 2252), t(17, 800)..t(17, 802))))
+        same(t(17, 745), d.app.state.log.running!!.start)
+        same(t(17, 745), d.app.night!!.end)
+        same(t(17, 812), d.app.state.tinyEnd)
+    }
     test("words on one line never run into each other, also on a narrow phone with large text") {
         val paths = listOf(listOf(), listOf("Open today in detail"), listOf("Past"), listOf("Past", "Month"), listOf("Past", "Year"), listOf("Settings"))
         // 246 is a 320 dp phone with text at 130 %, the most SceneView allows.

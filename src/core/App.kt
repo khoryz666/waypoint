@@ -274,9 +274,11 @@ class App(
 
     /** Takes a guess from the phone lying still, unless the person already said so. */
     fun guessNight(uses: List<LongRange>): Boolean {
-        val gap = Night.find(uses, now, zone()) ?: return false
-        if (now - gap.last > 8 * HOUR || gap.last <= state.said.night) return false
         val log = state.log
+        // What runs only marks its start: nobody knows yet when it ended.
+        val timed = log.sessions.filter { it.kind != Kind.SLEEP && it.until > now - 24 * HOUR }.map { it.start..(it.end ?: it.start) }
+        val gap = Night.find(uses, now, zone(), timed) ?: return false
+        if (now - gap.last > 8 * HOUR || gap.last <= state.said.night) return false
         val known = log.sessions.lastOrNull { it.kind == Kind.SLEEP && it.until > gap.first && it.start < gap.last }
         if (known != null && known.end != null) return false
         // A tap on Sleep knows best when the night began. It only lacks an end.
@@ -284,8 +286,8 @@ class App(
         if (known != null && log.running != known) return false
         val without = if (known != null) log.copy(sessions = log.sessions - known) else log
         // Something left running overnight ends where sleep began. It does not start again on waking.
-        val base = without.running?.takeIf { it.start < start }?.let { without.copy(sessions = without.sessions - it + it.copy(end = start)) } ?: without
-        set(state.copy(log = base.eraseScrolls(start, gap.last).put(Kind.SLEEP, null, start, gap.last, guess = true), tinyEnd = null, said = state.said.copy(night = gap.last)))
+        val base = if (without.running.let { it != null && it.start <= start }) without.erase(start, Long.MAX_VALUE) else without
+        set(state.copy(log = base.eraseScrolls(start, gap.last).put(Kind.SLEEP, null, start, gap.last, guess = true), tinyEnd = state.tinyEnd.takeIf { base.running != null }, said = state.said.copy(night = gap.last)))
         return true
     }
 
