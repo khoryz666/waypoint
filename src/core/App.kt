@@ -310,6 +310,12 @@ class App(
         return true
     }
 
+    /** How far back to look at app use: a whole day until the night is known, then what was not read yet. */
+    fun lookBack(): Long {
+        val known = now - state.said.night < 16 * HOUR || state.log.running?.kind != Kind.SLEEP && days().let { it.nightBefore(it.today) } != null
+        return if (known) (now - state.readUntil).coerceIn(6 * HOUR, 24 * HOUR) else 24 * HOUR
+    }
+
     /** Takes in what the phone noted since last time. */
     fun read(uses: List<Use>) {
         val picked = state.apps.filter { it.picked }.map { it.id }.toSet()

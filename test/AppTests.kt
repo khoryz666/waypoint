@@ -163,6 +163,14 @@ fun appTests() {
         val log = Log().addScrolls(listOf(Scroll(0, "reader", t(17, 900), t(17, 910))))
         same(listOf("Chess", "Reddit", "Reader"), State(log = log, apps = apps).keptApps().map { it.name })
     }
+    test("app use is read back a whole day only while the night is open") {
+        fun back(log: Log, read: Long) = Desk(t(17, 1200), State(welcomed = true, log = log, readUntil = read)).app.lookBack() / HOUR
+        val slept = Log().put(Kind.SLEEP, null, t(16, 2330), t(17, 700))
+        same(6, back(slept, t(17, 1159)), "a night timed by hand is known")
+        same(10, back(slept, t(17, 200)), "nothing is skipped after a long stop")
+        same(24, back(Log(), t(17, 1159)))
+        same(24, back(Log().put(Kind.SLEEP, null, t(15, 2330), t(16, 700)).switch(Kind.SLEEP, null, t(16, 2330)), t(17, 1159)), "a sleep timer still runs")
+    }
     test("words on one line never run into each other, also on a narrow phone with large text") {
         val paths = listOf(listOf(), listOf("Open today in detail"), listOf("Past"), listOf("Past", "Month"), listOf("Past", "Year"), listOf("Settings"))
         // 246 is a 320 dp phone with text at 130 %, the most SceneView allows.

@@ -57,9 +57,7 @@ class Hub : Application(), Host {
         if (!app.state.welcomed) return
         var since: Long? = null
         if (hasAccess) {
-            // A whole day is only needed until the night is found.
-            val nightKnown = app.now - app.state.said.night < 16 * HOUR
-            val uses = Phone.uses(this, app.now, if (nightKnown) 6 * HOUR else 24 * HOUR)
+            val uses = Phone.uses(this, app.now, app.lookBack())
             val picked = app.state.apps.filter { it.picked }.map { it.id }.toSet()
             since = Uses.scrollingSince(uses, picked)
             app.read(uses)
