@@ -6,6 +6,16 @@ Versions 1 to 4 were different apps. Their history is in git.
 
 ## [Unreleased]
 
+## [5.0.3] - 2026-12-29
+
+- Scrolling keeps counting when an app opens a second page of its own. Before, the time and the nudge stopped there.
+- A guessed night no longer covers work you timed while the phone lay still. Work started from the card, a widget or the tile and left on overnight does not start again in the morning.
+- A scroll block you edited no longer disappears after a restart.
+- The nightly backup comes back after Waypoint was force stopped.
+- Restore asks which copy you want when your Drive has backups from more than one phone or install.
+- Waypoint no longer stores the names of all your installed apps, only those you picked or switched off and those with time on record. Updating removes the others and keeps your history and choices.
+- Scrolling time is caught up for a whole day after Waypoint was stopped, and the phone does less work when you time your nights yourself.
+
 ## [5.0.2] - 2026-12-24
 
 - Turning on scrolling time opens usage access first, with Waypoint named on the page. If Android blocks it, Waypoint then opens App info and says what to tap, and comes back to usage access by itself.
