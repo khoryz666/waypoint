@@ -7,6 +7,11 @@ data class Label(val kind: Kind, val name: String, val used: Long)
 /** [likely] is not kept: the phone works it out each time the app opens. */
 data class ScrollApp(val id: String, val name: String, val picked: Boolean, val likely: Boolean = false)
 data class Backup(val account: String? = null, val nightly: Boolean = false, val last: Long = 0, val error: String? = null)
+/** One backup in Drive, named after the phone it came from. */
+data class Copy(val id: String, val name: String, val made: Long) { val phone get() = name.split('_').getOrNull(1) }
+
+/** The newest backup of every phone, the one from [phone] first. */
+fun List<Copy>.newest(phone: String) = sortedByDescending { it.made }.distinctBy { it.phone }.sortedBy { it.phone != phone }
 
 /** All that is kept on the phone. */
 data class State(

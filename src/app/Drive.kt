@@ -33,7 +33,6 @@ object Drive {
     private val worker = Executors.newSingleThreadExecutor()
 
     private class Trouble(val say: String) : Exception(say)
-    private class Copy(val id: String, val name: String, val made: Long) { val phone get() = name.split('_').getOrNull(1) }
 
     // What the screens call
 
@@ -44,8 +43,7 @@ object Drive {
         hub.main.post {
             hub.app.set(hub.app.state.copy(backup = hub.app.state.backup.copy(account = name, nightly = true, error = null)))
             if (found != null && hub.app.state.backup.last == 0L) {
-                val day = Instant.ofEpochMilli(found.made).atZone(hub.app.zone())
-                hub.confirm("Bring back your history?", "Saved on ${day.dayOfMonth} ${day.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${day.year}. It replaces what is on this phone.", "Restore") { restore(hub, hub.activity) }
+                hub.confirm("Bring back your history?", "Saved on ${day(hub, found.made)}. It replaces what is on this phone.", "Restore") { restore(hub, hub.activity, found) }
             } else if (hub.app.state.log != Log()) {
                 backUp(hub, hub.activity) {}
             }
@@ -78,16 +76,22 @@ object Drive {
         }
     }
 
-    fun restore(hub: Hub, activity: Activity?) {
-        val b = hub.app.state.backup
-        val account = b.account ?: return
+    private fun day(hub: Hub, t: Long) = Instant.ofEpochMilli(t).atZone(hub.app.zone()).let { d -> "${d.dayOfMonth} ${d.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${d.year}" }
+
+    /** Without a [pick] it asks which phone's copy, when there is more than one phone. */
+    fun restore(hub: Hub, activity: Activity?, pick: Copy? = null) {
+        val account = hub.app.state.backup.account ?: return
         work(hub, "Restoring") {
             val link = Link(hub, account, activity)
-            val all = copies(link)
-            val (own, other) = all.partition { it.phone == phone(hub) }
-            val pick = (if (b.last == 0L) other + own else own + other).firstOrNull() ?: throw Trouble("No backup found in this account.")
+            val all = if (pick != null) listOf(pick) else copies(link).newest(phone(hub))
+            if (all.size > 1) {
+                val names = all.map { "${if (it.phone == phone(hub)) "This phone" else "Other phone or install"}, ${day(hub, it.made)}, ${Notes.say(hub).clock(it.made)}" }
+                hub.main.post { hub.activity?.choose("Restore which copy?", names) { restore(hub, hub.activity, all[it]) } }
+                return@work
+            }
+            val from = all.firstOrNull() ?: throw Trouble("No backup found in this account.")
             val file = File(hub.cacheDir, "restore.db")
-            link.open("GET", "/drive/v3/files/${pick.id}?alt=media") { c -> GZIPInputStream(c.inputStream).use { i -> file.outputStream().use { i.copyTo(it) } } }
+            link.open("GET", "/drive/v3/files/${from.id}?alt=media") { c -> GZIPInputStream(c.inputStream).use { i -> file.outputStream().use { i.copyTo(it) } } }
             val state = try { Db.open(file) } catch (e: IllegalStateException) { throw Trouble(e.message ?: "This backup is damaged.") } finally { file.delete() }
             hub.main.post {
                 val now = hub.app.state

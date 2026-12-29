@@ -154,6 +154,10 @@ fun appTests() {
         same(t(17, 745), d.app.night!!.end)
         same(t(17, 812), d.app.state.tinyEnd)
     }
+    test("the newest backup of every phone can be restored") {
+        val all = listOf("old" to 5L, "new" to 9L, "new" to 8L, "old" to 4L, "third" to 6L).map { (phone, made) -> Copy("$phone$made", "waypoint_${phone}_2026-12-17T02:00:00Z.db.gz", made) }
+        same(listOf("new9", "third6", "old5"), all.newest("new").map { it.id })
+    }
     test("words on one line never run into each other, also on a narrow phone with large text") {
         val paths = listOf(listOf(), listOf("Open today in detail"), listOf("Past"), listOf("Past", "Month"), listOf("Past", "Year"), listOf("Settings"))
         // 246 is a 320 dp phone with text at 130 %, the most SceneView allows.

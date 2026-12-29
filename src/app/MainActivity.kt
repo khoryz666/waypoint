@@ -120,6 +120,11 @@ class MainActivity : Activity() {
             .setNegativeButton("Cancel", null).show()
     }
 
+    fun choose(title: String, all: List<String>, done: (Int) -> Unit) {
+        AlertDialog.Builder(this).setTitle(title).setItems(all.toTypedArray()) { _, i -> done(i); redraw() }
+            .setNegativeButton("Cancel", null).show()
+    }
+
     // Permissions: notifications first, then usage access
 
     fun askAccess() {
