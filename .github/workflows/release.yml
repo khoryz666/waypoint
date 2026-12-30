@@ -12,8 +12,8 @@ jobs:
     name: Build and publish the signed APK
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: cachix/install-nix-action@v32
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
 
       - name: Check the tag and the release notes
         run: |
@@ -52,8 +52,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$WAYPOINT_KEYSTORE"
           nix develop -c ./build.sh sign
 
-      - uses: softprops/action-gh-release@v2
-        with:
-          name: Waypoint ${{ github.ref_name }}
-          body_path: release-notes.md
-          files: out/Waypoint-*.apk
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/Waypoint-*.apk --verify-tag --title "Waypoint $GITHUB_REF_NAME" --notes-file release-notes.md
