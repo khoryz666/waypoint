@@ -17,6 +17,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.time.Instant
 import java.util.concurrent.Executors
 import java.util.zip.GZIPInputStream
@@ -65,7 +66,7 @@ object Drive {
                 val phone = phone(hub)
                 val name = "waypoint_${phone}_${Instant.now()}.db.gz"
                 upload(link, name, zip)
-                copies(link).filter { it.phone == phone }.drop(KEEP).forEach { link.call("DELETE", "/drive/v3/files/${it.id}") }
+                copies(link).filter { it.phone == phone }.drop(KEEP).forEach { link.call("DELETE", "/drive/v3/files/${encodeId(it.id)}") }
             } finally {
                 copy.delete(); zip.delete()
             }
@@ -91,7 +92,7 @@ object Drive {
             }
             val from = all.firstOrNull() ?: throw Trouble("No backup found in this account.")
             val file = File(hub.cacheDir, "restore.db")
-            link.open("GET", "/drive/v3/files/${from.id}?alt=media") { c -> GZIPInputStream(c.inputStream).use { i -> file.outputStream().use { i.copyTo(it) } } }
+            link.open("GET", "/drive/v3/files/${encodeId(from.id)}?alt=media") { c -> GZIPInputStream(c.inputStream).use { i -> file.outputStream().use { i.copyTo(it) } } }
             val state = try { Db.open(file) } catch (e: IllegalStateException) { throw Trouble(e.message ?: "This backup is damaged.") } finally { file.delete() }
             hub.main.post {
                 val now = hub.app.state
@@ -144,17 +145,19 @@ object Drive {
             .filter { it.name.startsWith("waypoint_") }
     }
 
+    private fun encodeId(id: String) = URLEncoder.encode(id, "UTF-8")
+
     private fun upload(link: Link, name: String, file: File) {
         val edge = "waypoint-part"
-        val head = "--$edge\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" +
+        val head = ("--$edge\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" +
             JSONObject().put("name", name).put("parents", org.json.JSONArray().put("appDataFolder")) +
-            "\r\n--$edge\r\nContent-Type: application/gzip\r\n\r\n"
-        val tail = "\r\n--$edge--\r\n"
+            "\r\n--$edge\r\nContent-Type: application/gzip\r\n\r\n").toByteArray(Charsets.UTF_8)
+        val tail = "\r\n--$edge--\r\n".toByteArray(Charsets.UTF_8)
         link.open("POST", "/upload/drive/v3/files?uploadType=multipart", { c ->
             c.setRequestProperty("Content-Type", "multipart/related; boundary=$edge")
             c.doOutput = true
-            c.setFixedLengthStreamingMode(head.length + file.length() + tail.length)
-            c.outputStream.use { o -> o.write(head.toByteArray()); file.inputStream().use { it.copyTo(o) }; o.write(tail.toByteArray()) }
+            c.setFixedLengthStreamingMode(head.size.toLong() + file.length() + tail.size.toLong())
+            c.outputStream.use { o -> o.write(head); file.inputStream().use { it.copyTo(o) }; o.write(tail) }
         }) { it.inputStream.readBytes() }
     }
 
