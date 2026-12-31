@@ -6,6 +6,11 @@ Versions 1 to 4 were different apps. Their history is in git.
 
 ## [Unreleased]
 
+## [5.0.4] - 2026-12-31
+
+- Use UTF-8 byte length for Google Drive backup uploads and URL-encode file IDs.
+- Guard leading tabs and carriage returns against CSV spreadsheet formula injection.
+
 ## [5.0.3] - 2026-12-29
 
 - Scrolling keeps counting when an app opens a second page of its own. Before, the time and the nudge stopped there.
